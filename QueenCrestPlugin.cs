@@ -18,7 +18,7 @@ TODO:
 
 [BepInAutoPlugin(id: "io.github.kaycodes13.queencrest")]
 [BepInDependency("org.silksong-modding.i18n", "1.1.1")]
-[BepInDependency("io.github.needleforge", "0.9.0")]
+[BepInDependency("io.github.needleforge", "0.10.0")]
 public partial class QueenCrestPlugin : BaseUnityPlugin {
 
 	private Harmony Harmony { get; } = new(Id);
@@ -67,7 +67,7 @@ public partial class QueenCrestPlugin : BaseUnityPlugin {
 		YenCrest.ApplyAutoSlotNavigation(slotDimensions: new(1.25f, 0.75f));
 		#endregion
 
-		#region Gameplay
+		#region Bind
 
 		YenCrest.HudFrame.Preset = VanillaCrest.HUNTER_V3;
 		YenCrest.HudFrame.Coroutine = Bind.HudCoroutine;
@@ -76,9 +76,26 @@ public partial class QueenCrestPlugin : BaseUnityPlugin {
 		YenCrest.BindCompleteEvent = Bind.EnableReaperBindEffect;
 		Harmony.PatchAll(typeof(Bind));
 
-		YenCrest.Moveset.OnInitialized += Moveset.Setup;
+		#endregion
 
-		Harmony.PatchAll(typeof(EvaOptOut));
+		#region Attacks
+
+		YenCrest.Moveset.Slash = VanillaAttacks.Hunter.Slash();
+		YenCrest.Moveset.Slash.Color = AttackColor;
+
+		YenCrest.Moveset.AltSlash = VanillaAttacks.Hunter.AltSlash();
+		YenCrest.Moveset.AltSlash.Color = AttackColor;
+
+		YenCrest.Moveset.UpSlash = VanillaAttacks.Hunter.UpSlash();
+		YenCrest.Moveset.UpSlash.Color = AttackColor;
+
+		YenCrest.Moveset.WallSlash = VanillaAttacks.Hunter.WallSlash();
+		YenCrest.Moveset.WallSlash.Color = AttackColor;
+
+		YenCrest.Moveset.UseVanillaDashSlash = VanillaCrest.HUNTER;
+		YenCrest.Moveset.UseVanillaDownSlash = VanillaCrest.HUNTER;
+		YenCrest.Moveset.UseVanillaChargedSlash = VanillaCrest.WITCH;
+		YenCrest.Moveset.OnInitialized += Moveset.OnInit;
 
 		#endregion
 	}
