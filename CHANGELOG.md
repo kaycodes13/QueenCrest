@@ -1,3 +1,8 @@
+## v0.1.6
+* Fix Needleforge 0.10.0 compatibility.
+* Hotfixes for compatibility with the Sea of Sorrow update.
+	* Note: the green tint will no longer appear on charged attacks on older patches of the game.
+
 ## v0.1.5
 * Update dependency versions.
 

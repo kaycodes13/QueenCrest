@@ -1,64 +1,42 @@
-﻿using Needleforge.Data;
-using QueenCrest.Components;
+﻿using QueenCrest.Components;
 using System.Linq;
 using UnityEngine;
 using static QueenCrest.QueenCrestPlugin;
-using ConfigGroup = HeroController.ConfigGroup;
 
 namespace QueenCrest.Patches;
 
 internal static class Moveset {
 
-	private static GameObject? animLibObj = null;
+	static GameObject? animLibObj = null;
 
-	internal static void Setup() {
-		// By default, Needleforge v0.8 copies most of hunter's moveset and config for
-		// crests without custom attacks. So as a hotfix I'm just going to set up
-		// witch charged slash and leave the other defaults in place.
-
-		EditHeroConfig();
-		CreateMissingAttacks();
-	}
-
-	/// <summary>
-	/// Copies charged-slash related configuration from Witch to Queen Crest.
-	/// The rest of Hunter's config is provided by default by Needleforge.
-	/// </summary>
-	private static void EditHeroConfig() {
-		HeroConfigNeedleforge yenConfig = YenCrest.Moveset.HeroConfig!;
-		HeroControllerConfig witchConfig = ToolItemManager.GetCrestByName("Witch").HeroConfig;
-
-		yenConfig.SetChargedSlashFields(
+	internal static void OnInit() {
+		// Copy Witch charged slash config & Hornet's animations for the move.
+		// The rest of Hunter's config is provided by default by Needleforge.
+		var witchConfig = ToolItemManager.GetCrestByName("Witch").HeroConfig;
+		YenCrest.Moveset.HeroConfig!.SetChargedSlashFields(
 			chain: witchConfig.chargeSlashChain,
 			lungeSpeed: witchConfig.chargeSlashLungeSpeed,
 			lungeDeceleration: witchConfig.chargeSlashLungeDeceleration,
 			recoils: witchConfig.chargeSlashRecoils
 		);
-		yenConfig.heroAnimOverrideLib = GetOrCreateAnimationLibrary();
-	}
+		YenCrest.Moveset.HeroConfig!.heroAnimOverrideLib = GetOrCreateAnimationLibrary();
 
-	/// <summary>
-	/// Creates the alt slash and charged slash for Queen Crest, from Hunter and Witch.
-	/// The rest of the Hunter attack objects are provided by default by Needleforge.
-	/// </summary>
-	private static void CreateMissingAttacks() {
-		HeroController hc = HeroController.instance;
-		HeroConfigNeedleforge yenConfig = YenCrest.Moveset.HeroConfig!;
-		ConfigGroup
-			yenCg = YenCrest.Moveset.ConfigGroup!,
-			witchCg = hc.configs.First(x => x.Config.name == "Whip"),
-			hunterCg = hc.configs.First(x => x.Config.name == "Default");
+		// Make sure down/dash attacks are green.
+		YenCrest.Moveset.DownSlash!.Color = AttackColor;
+		YenCrest.Moveset.DashSlash!.SetColor(AttackColor);
 
-		GameObject queenStrike = Object.Instantiate(witchCg.ChargeSlash, yenCg.ActiveRoot.transform);
-		foreach (var animator in queenStrike.GetComponents<tk2dSpriteAnimator>())
-			animator.Library = GetOrCreateAnimationLibrary();
-
-		yenCg.ChargeSlash = queenStrike;
-		yenCg.AlternateSlashObject = Object.Instantiate(hunterCg.AlternateSlashObject, yenCg.ActiveRoot.transform);
-		
-		var tinter = yenCg.ActiveRoot.AddComponent<TintRendererGroupConditionally>();
-		tinter.Condition = () =>
-			HeroController.instance.NailImbuement.CurrentElement == NailElements.None;
+		// Make sure charged attack is green.
+		// Needleforge 0.10.0 doesn't provide a proxy for copied
+		// charged attacks so we have to get hacky about it. :/
+		var tinter = YenCrest.Moveset.ConfigGroup!.ChargeSlash.AddComponent<TintRendererGroupConditionally>();
+		tinter.Condition = () => {
+			// Until the gamelibs update for Sea of Sorrow, reflection needed; TC made breaking changes.
+			var getCurrentElement = typeof(HeroNailImbuement).GetMethod("GetCurrentElement");
+			if (getCurrentElement == null)
+				return false;
+			var elt = (NailElements)getCurrentElement.Invoke(HeroController.instance.NailImbuement, [true]);
+			return elt == NailElements.None;
+		};
 		tinter.Color = AttackColor;
 	}
 
@@ -67,7 +45,7 @@ internal static class Moveset {
 	/// animations, both the Hornet overrides and the effect swooshes.
 	/// If the library hasn't been created yet it will be created by this method.
 	/// </summary>
-	private static tk2dSpriteAnimation GetOrCreateAnimationLibrary() {
+	static tk2dSpriteAnimation GetOrCreateAnimationLibrary() {
 		if (animLibObj)
 			return animLibObj.GetComponent<tk2dSpriteAnimation>();
 
